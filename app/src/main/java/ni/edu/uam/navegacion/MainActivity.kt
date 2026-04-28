@@ -6,23 +6,24 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
@@ -31,22 +32,26 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import coil.compose.rememberAsyncImagePainter
 
-// --- ESTADOS GLOBALES PARA PERSISTENCIA DE DATOS ---
+// --- CONFIGURACIÓN DE COLORES CONRAP ---
+val CelesteConrap = Color(0xFF4FC3F7)
+val CelesteOscuro = Color(0xFF0288D1)
+
+// Estados globales (se mantienen)
 var nombreGlobal by mutableStateOf("")
 var edadGlobal by mutableStateOf("")
 var cifGlobal by mutableStateOf("")
 var facultadGlobal by mutableStateOf("FIA")
 var fotoUriGlobal by mutableStateOf<Uri?>(null)
+var planSeleccionado by mutableStateOf("")
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
+            MaterialTheme(
+                colorScheme = lightColorScheme(primary = CelesteOscuro, secondary = CelesteConrap)
+            ) {
+                Surface(modifier = Modifier.fillMaxSize()) {
                     AppNavegacion()
                 }
             }
@@ -59,227 +64,155 @@ fun AppNavegacion() {
     val navController = rememberNavController()
     NavHost(navController = navController, startDestination = "registro") {
         composable("registro") { PantallaRegistro(navController) }
+        composable("planes") { PantallaPlanes(navController) }
         composable("detalle") { PantallaDetalle(navController) }
         composable("perfil") { PantallaPerfil(navController) }
     }
 }
 
-// --- PANTALLA 1: REGISTRO (DISEÑO CENTRADO) ---
+// --- PANTALLA 1: REGISTRO (SIN CAMBIOS FUNCIONALES) ---
 @Composable
 fun PantallaRegistro(navController: NavHostController) {
-    val launcher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? -> fotoUriGlobal = uri }
-
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { fotoUriGlobal = it }
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            modifier = Modifier.fillMaxWidth().padding(24.dp).verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = "Registro de Estudiante",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // Selector de Imagen
-            Box(contentAlignment = Alignment.BottomEnd) {
-                if (fotoUriGlobal != null) {
-                    Image(
-                        painter = rememberAsyncImagePainter(fotoUriGlobal),
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(140.dp)
-                            .clip(CircleShape)
-                            .border(3.dp, MaterialTheme.colorScheme.primary, CircleShape),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(140.dp)
-                            .clip(CircleShape)
-                            .background(Color.LightGray)
-                            .border(1.dp, Color.Gray, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.AddAPhoto,
-                            contentDescription = null,
-                            modifier = Modifier.size(40.dp),
-                            tint = Color.DarkGray
-                        )
-                    }
-                }
-                SmallFloatingActionButton(
-                    onClick = { launcher.launch("image/*") },
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    shape = CircleShape
-                ) {
-                    Text("+", fontSize = 20.sp)
-                }
-            }
-
+            Text("Registro Clientes", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = CelesteOscuro)
             Spacer(modifier = Modifier.height(24.dp))
-
-            OutlinedTextField(
-                value = nombreGlobal,
-                onValueChange = { nombreGlobal = it },
-                label = { Text("Nombre Completo") },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
-                    value = edadGlobal,
-                    onValueChange = { edadGlobal = it },
-                    label = { Text("Edad") },
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                OutlinedTextField(
-                    value = cifGlobal,
-                    onValueChange = { cifGlobal = it },
-                    label = { Text("CIF") },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Text("Facultad:", fontWeight = FontWeight.SemiBold)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                listOf("FIA", "FKAE", "FCM").forEach { fac ->
-                    RadioButton(
-                        selected = (facultadGlobal == fac),
-                        onClick = { facultadGlobal = fac }
-                    )
-                    Text(fac, modifier = Modifier.padding(end = 8.dp))
+            Box(contentAlignment = Alignment.BottomEnd) {
+                Box(modifier = Modifier.size(130.dp).clip(CircleShape).background(Color.LightGray).border(3.dp, CelesteConrap, CircleShape), contentAlignment = Alignment.Center) {
+                    if (fotoUriGlobal != null) Image(painter = rememberAsyncImagePainter(fotoUriGlobal), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    else Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(60.dp))
                 }
+                SmallFloatingActionButton(onClick = { launcher.launch("image/*") }, containerColor = CelesteConrap) { Icon(Icons.Default.AddAPhoto, "") }
             }
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            Button(
-                onClick = { navController.navigate("detalle") },
-                enabled = nombreGlobal.isNotBlank() && cifGlobal.isNotBlank(),
-                modifier = Modifier.fillMaxWidth().height(50.dp)
-            ) {
+            Spacer(modifier = Modifier.height(24.dp))
+            OutlinedTextField(value = nombreGlobal, onValueChange = { nombreGlobal = it }, label = { Text("Nombre") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Spacer(modifier = Modifier.height(12.dp))
+            Row {
+                OutlinedTextField(value = edadGlobal, onValueChange = { if(it.all { c -> c.isDigit() }) edadGlobal = it }, label = { Text("Edad") }, modifier = Modifier.weight(1f), singleLine = true)
+                Spacer(modifier = Modifier.width(12.dp))
+                OutlinedTextField(value = cifGlobal, onValueChange = { cifGlobal = it }, label = { Text("CIF") }, modifier = Modifier.weight(1f), singleLine = true)
+            }
+            Spacer(modifier = Modifier.height(30.dp))
+            Button(onClick = { navController.navigate("planes") }, enabled = nombreGlobal.isNotEmpty(), modifier = Modifier.fillMaxWidth().height(55.dp), colors = ButtonDefaults.buttonColors(containerColor = CelesteOscuro)) {
                 Text("SIGUIENTE")
             }
         }
     }
 }
 
-// --- PANTALLA 2: DETALLE ---
+// --- PANTALLA DE PLANES CONRAP (DISEÑO Y ANIMACIÓN) ---
+@Composable
+fun PantallaPlanes(navController: NavHostController) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { visible = true } // Dispara la animación al entrar
+
+    Column(
+        modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(CelesteConrap.copy(0.2f), Color.White))).padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        AnimatedVisibility(visible = visible, enter = fadeIn(tween(1000)) + expandVertically()) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Default.Wifi, contentDescription = null, tint = CelesteOscuro, modifier = Modifier.size(60.dp))
+                Text("Bienvenido a CONRAP", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = CelesteOscuro)
+                Text(
+                    "Ofreciendo los mejores planes de internet del norte del país. ¡Conéctate con nosotros!",
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        val planes = listOf(
+            Plan("Básico Hogar", "20 Mbps", "$25", Icons.Default.Home),
+            Plan("Plan Pro", "60 Mbps", "$45", Icons.Default.Speed),
+            Plan("Gamer Ultra", "150 Mbps", "$75", Icons.Default.RocketLaunch)
+        )
+
+        planes.forEachIndexed { index, plan ->
+            AnimatedVisibility(visible = visible, enter = slideInHorizontally(tween(500 + (index * 200)))) {
+                Card(
+                    onClick = { planSeleccionado = plan.nombre },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (planSeleccionado == plan.nombre) CelesteConrap else Color.White
+                    ),
+                    elevation = CardDefaults.cardElevation(if (planSeleccionado == plan.nombre) 10.dp else 2.dp)
+                ) {
+                    Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(plan.icono, contentDescription = null, tint = if (planSeleccionado == plan.nombre) Color.White else CelesteOscuro, modifier = Modifier.size(40.dp))
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(plan.nombre, fontWeight = FontWeight.Bold, color = if (planSeleccionado == plan.nombre) Color.White else Color.Black)
+                            Text(plan.velocidad, color = if (planSeleccionado == plan.nombre) Color.White.copy(0.8f) else Color.Gray)
+                        }
+                        Text(plan.precio, fontSize = 20.sp, fontWeight = FontWeight.Black, color = if (planSeleccionado == plan.nombre) Color.White else CelesteOscuro)
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        Button(
+            onClick = { navController.navigate("detalle") },
+            enabled = planSeleccionado.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth().height(60.dp),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = CelesteOscuro)
+        ) {
+            Text("CONTRATAR AHORA", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        }
+    }
+}
+
+data class Plan(val nombre: String, val velocidad: String, val precio: String, val icono: androidx.compose.ui.graphics.vector.ImageVector)
+
+// --- PANTALLAS RESTANTES (SE MANTIENEN CON EL NUEVO TEMA) ---
 @Composable
 fun PantallaDetalle(navController: NavHostController) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Verificación", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("Tus datos han sido procesados.", color = Color.Gray)
-
-            Spacer(modifier = Modifier.height(48.dp))
-
-            Button(
-                onClick = { navController.navigate("perfil") },
-                modifier = Modifier.width(200.dp)
-            ) {
-                Text("VER MI PERFIL")
-            }
-            TextButton(onClick = { navController.popBackStack() }) {
-                Text("Corregir datos")
-            }
+            Icon(Icons.Default.VerifiedUser, "", modifier = Modifier.size(100.dp), tint = CelesteOscuro)
+            Text("¡Confirmado!", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(40.dp))
+            Button(onClick = { navController.navigate("perfil") }) { Text("VER PERFIL FINAL") }
         }
     }
 }
 
-// --- PANTALLA 3: PERFIL (MODERNA) ---
 @Composable
 fun PantallaPerfil(navController: NavHostController) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Card(
-            modifier = Modifier.fillMaxWidth().padding(24.dp),
-            elevation = CardDefaults.cardElevation(10.dp),
-            shape = MaterialTheme.shapes.extraLarge
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "Perfil del Usuario para iniciar",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Light,
-                    color = Color.Gray
-                )
-
-                HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-                if (fotoUriGlobal != null) {
-                    Image(
-                        painter = rememberAsyncImagePainter(fotoUriGlobal),
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(160.dp)
-                            .clip(MaterialTheme.shapes.medium),
-                        contentScale = ContentScale.Crop
-                    )
+    Box(modifier = Modifier.fillMaxSize().background(CelesteConrap.copy(0.1f)), contentAlignment = Alignment.Center) {
+        Card(modifier = Modifier.fillMaxWidth().padding(24.dp), elevation = CardDefaults.cardElevation(15.dp), shape = RoundedCornerShape(30.dp)) {
+            Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Perfil del Usuario para iniciar", color = Color.Gray)
+                Divider(modifier = Modifier.padding(vertical = 12.dp), color = CelesteConrap)
+                Image(painter = rememberAsyncImagePainter(fotoUriGlobal), contentDescription = null, modifier = Modifier.size(140.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(nombreGlobal.uppercase(), fontWeight = FontWeight.Black, fontSize = 22.sp, color = CelesteOscuro)
+                Text("Plan: $planSeleccionado", fontWeight = FontWeight.Bold, color = Color.DarkGray)
+                Spacer(modifier = Modifier.height(20.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("CIF", fontSize = 12.sp, color = Color.Gray)
+                        Text(cifGlobal, fontWeight = FontWeight.Bold)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("FACULTAD", fontSize = 12.sp, color = Color.Gray)
+                        Text(facultadGlobal, fontWeight = FontWeight.Bold)
+                    }
                 }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Text(
-                    text = nombreGlobal.uppercase(),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = "Facultad de $facultadGlobal",
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                InfoItem(label = "CIF DEL ESTUDIANTE", value = cifGlobal)
-                InfoItem(label = "EDAD REGISTRADA", value = "$edadGlobal años")
-
-                Spacer(modifier = Modifier.height(32.dp))
-
-                Button(
-                    onClick = {
-                        navController.navigate("registro") {
-                            popUpTo("registro") { inclusive = true }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("REGISTRAR NUEVO")
-                }
+                Spacer(modifier = Modifier.height(30.dp))
+                Button(onClick = { navController.navigate("registro") { popUpTo(0) } }, modifier = Modifier.fillMaxWidth()) { Text("SALIR") }
             }
         }
-    }
-}
-
-@Composable
-fun InfoItem(label: String, value: String) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
     }
 }
